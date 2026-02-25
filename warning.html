@@ -1,32 +1,58 @@
 <!DOCTYPE html>
-<html>
+<html lang="zh-Hant">
 <head>
+    <meta charset="UTF-8">
     <title>危險警告！</title>
     <style>
-        body { background: #222; color: white; font-family: sans-serif; text-align: center; padding-top: 50px; }
-        .box { border: 2px solid red; display: inline-block; padding: 20px; border-radius: 10px; }
-        button { padding: 10px 20px; margin: 10px; cursor: pointer; }
-        .go-back { background: #4CAF50; color: white; border: none; }
+        body { background: #1a1a1a; color: white; font-family: sans-serif; text-align: center; padding-top: 50px; }
+        .container { border: 2px solid #ff4d4d; display: inline-block; padding: 30px; border-radius: 10px; background: #222; }
+        .url-box { background: #000; color: #ffeb3b; padding: 10px; margin: 20px 0; word-break: break-all; font-family: monospace; }
+        button { padding: 10px 20px; margin: 10px; cursor: pointer; border: none; border-radius: 5px; font-size: 16px; }
+        .btn-back { background: #4CAF50; color: white; }
+        .btn-go { background: #555; color: white; }
     </style>
 </head>
 <body>
-    <div class="box">
-        <h1>⚠️ 注意：偵測到潛在詐騙網域！</h1>
-        <p>你正準備前往：<span id="target-url" style="color: yellow;"></span></p>
-        <p>此網址與官方政府格式不符，可能導致個資外洩。</p>
-        <button class="go-back" onclick="history.back()">回上一頁 (安全)</button>
-        <button onclick="continueToSite()">我堅持前往 (風險自負)</button>
+    <div class="container">
+        <h1>⚠️ 偵測到潛在詐騙網域！</h1>
+        <p>您正準備前往：</p>
+        <div id="display-url" class="url-box">載入中...</div>
+        
+        <button class="btn-back" id="backBtn">⬅️ 回上一頁 (安全)</button>
+        <button class="btn-go" id="goBtn">我堅持前往 (風險自負)</button>
     </div>
 
     <script>
-        const params = new URLSearchParams(window.location.search);
-        const target = params.get('url');
-        document.getElementById('target-url').innerText = target;
-
-        function continueToSite() {
-            // 這裡可以考慮把網址加入暫時白名單，避免循環攔截
-            window.location.href = target;
+        // 解析 URL 參數
+        const urlParams = new URLSearchParams(window.location.search);
+        const targetUrl = urlParams.get('url');
+        
+        if (targetUrl) {
+            try {
+                const domain = new URL(targetUrl).hostname;
+                document.getElementById('display-url').innerText = domain;
+            } catch(e) {
+                document.getElementById('display-url').innerText = targetUrl;
+            }
         }
+
+        // 修正：回上一頁
+        document.getElementById('backBtn').onclick = () => {
+            // 如果歷史紀錄只有這一頁，就直接關閉或回上一頁
+            if (window.history.length > 1) {
+                window.history.go(-2); // 跳過警告頁回到真正的上一頁
+            } else {
+                window.close();
+            }
+        };
+
+        // 修正：堅持前往 (需要解決無限迴圈)
+        document.getElementById('goBtn').onclick = () => {
+            // 發送訊息給 background.js，告訴它「這一次放行」
+            chrome.runtime.sendMessage({ action: "allow_once", url: targetUrl }, () => {
+                window.location.href = targetUrl;
+            });
+        };
     </script>
 </body>
 </html>
