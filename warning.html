@@ -22,37 +22,6 @@
         <button class="btn-go" id="goBtn">我堅持前往 (風險自負)</button>
     </div>
 
-    <script>
-        // 解析 URL 參數
-        const urlParams = new URLSearchParams(window.location.search);
-        const targetUrl = urlParams.get('url');
-        
-        if (targetUrl) {
-            try {
-                const domain = new URL(targetUrl).hostname;
-                document.getElementById('display-url').innerText = domain;
-            } catch(e) {
-                document.getElementById('display-url').innerText = targetUrl;
-            }
-        }
-
-        // 修正：回上一頁
-        document.getElementById('backBtn').onclick = () => {
-            // 如果歷史紀錄只有這一頁，就直接關閉或回上一頁
-            if (window.history.length > 1) {
-                window.history.go(-2); // 跳過警告頁回到真正的上一頁
-            } else {
-                window.close();
-            }
-        };
-
-        // 修正：堅持前往 (需要解決無限迴圈)
-        document.getElementById('goBtn').onclick = () => {
-            // 發送訊息給 background.js，告訴它「這一次放行」
-            chrome.runtime.sendMessage({ action: "allow_once", url: targetUrl }, () => {
-                window.location.href = targetUrl;
-            });
-        };
-    </script>
+    <script src="warning.js"></script>
 </body>
 </html>
