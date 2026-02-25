@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "網域防詐騙助手",
+  "version": "1.0",
+  "description": "自動辨識可疑網域並發出警告",
+  "permissions": [
+    "tabs"
+  ],
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["check.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
