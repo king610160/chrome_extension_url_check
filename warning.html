@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>危險警告！</title>
+    <style>
+        body { background: #222; color: white; font-family: sans-serif; text-align: center; padding-top: 50px; }
+        .box { border: 2px solid red; display: inline-block; padding: 20px; border-radius: 10px; }
+        button { padding: 10px 20px; margin: 10px; cursor: pointer; }
+        .go-back { background: #4CAF50; color: white; border: none; }
+    </style>
+</head>
+<body>
+    <div class="box">
+        <h1>⚠️ 注意：偵測到潛在詐騙網域！</h1>
+        <p>你正準備前往：<span id="target-url" style="color: yellow;"></span></p>
+        <p>此網址與官方政府格式不符，可能導致個資外洩。</p>
+        <button class="go-back" onclick="history.back()">回上一頁 (安全)</button>
+        <button onclick="continueToSite()">我堅持前往 (風險自負)</button>
+    </div>
+
+    <script>
+        const params = new URLSearchParams(window.location.search);
+        const target = params.get('url');
+        document.getElementById('target-url').innerText = target;
+
+        function continueToSite() {
+            // 這裡可以考慮把網址加入暫時白名單，避免循環攔截
+            window.location.href = target;
+        }
+    </script>
+</body>
+</html>

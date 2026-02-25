@@ -1,27 +1,32 @@
-// 封裝成一個立即執行的函式
-(function() {
-    const whiteListSet = new Set(['com', 'net', 'org', 'gov', 'edu', 'io', 'co', 'tw']);
-    const dangerousKeywords = ['mvdis', 'fetc', 'gov', 'ebill'];
-    
+const whiteListSet = new Set(['com', 'net', 'org', 'gov', 'edu', 'io', 'co', 'tw']);
+const dangerousKeywords = ['mvdis', 'fetc', 'gov', 'ebill'];
+
+chrome.webNavigation.onBeforeNavigate.addListener((details) => {
+    if (details.frameId !== 0) return;
+
     try {
-        const host = window.location.hostname.toLowerCase();
+        // 重要：必須從 details.url 取得目標網址
+        const urlObj = new URL(details.url);
+        const host = urlObj.hostname.toLowerCase();
+        
         const parts = host.split('.');
         const last1 = parts[parts.length - 1];
-        const last2 = parts[parts.length - 2];
+        const last2 = parts.length >= 2 ? parts[parts.length - 2] : "";
 
         let isSafe = true;
 
-        // 1. 基本網域檢查
+        // 1. 基本網域檢查 (例如 .jp 結尾會因為不在 whiteListSet 而被標記為 false)
         if (!whiteListSet.has(last1)) {
             isSafe = false;
         } 
+        // 2. 台灣官網邏輯 (.tw 結尾但倒數第二段不是 gov/net/com 等)
         else if (last1 === 'tw' && parts.length >= 2) {
             if (!whiteListSet.has(last2)) {
                 isSafe = false;
             }
         }
 
-        // 2. 關鍵字偽裝檢查 (例如 fetc.something.com)
+        // 3. 關鍵字偽裝檢查
         const isImpersonating = dangerousKeywords.some(key => host.includes(key));
         const isOfficial = host.endsWith('.gov.tw') || host.endsWith('fetc.net.tw');
         
@@ -29,18 +34,13 @@
             isSafe = false;
         }
 
-        // 3. 執行警告
+        // 4. 執行攔截
         if (!isSafe) {
-            console.warn(`[防詐警報] 偵測到可疑網域: ${host}`);
-            // 在網頁最上方顯示一個顯眼的紅色橫幅
-            const banner = document.createElement('div');
-            banner.style.cssText = "position:fixed; top:0; left:0; width:100%; background:red; color:white; text-align:center; z-index:2147483647; padding:15px; font-weight:bold; font-size:20px; cursor:pointer;";
-            banner.innerText = "⚠️ 警告：此網站並非官方網域，請勿輸入信用卡或個人資料！(點擊關閉)";
-            banner.onclick = () => banner.remove();
-            document.body.prepend(banner);
+            console.warn("攔截到危險跳轉:", host);
+            const warningPage = chrome.runtime.getURL("warning.html") + "?url=" + encodeURIComponent(details.url);
+            chrome.tabs.update(details.tabId, { url: warningPage });
         }
-
     } catch (e) {
-        console.error("插件執行錯誤", e);
+        console.error("URL 解析失敗:", e);
     }
-})();
+}, { url: [{ urlMatches: 'http://*/*' }, { urlMatches: 'https://*/*' }] });
